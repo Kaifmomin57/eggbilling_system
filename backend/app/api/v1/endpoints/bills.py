@@ -88,16 +88,16 @@ def create_bill(
     if not customer:
         raise HTTPException(status_code=404, detail="Customer not found")
 
-    # Server-side financial integrity validation
-    computed_total = round(sum(it.qty_eggs * it.rate for it in data.items), 2)
-    if abs(computed_total - data.total_amount) > 2.0:
+    # Server-side financial integrity validation (rates are per 100 eggs)
+    computed_total = round(sum((it.qty_eggs * it.rate) / 100 for it in data.items))
+    if abs(computed_total - data.total_amount) > 2:
         raise HTTPException(
             status_code=400,
             detail="Bill total does not match item quantities and rates",
         )
 
-    payment_sum = round(data.paid_cash + data.paid_online + data.due_amount, 2)
-    if abs(payment_sum - data.total_amount) > 2.0:
+    payment_sum = round(data.paid_cash + data.paid_online + data.due_amount)
+    if abs(payment_sum - data.total_amount) > 2:
         raise HTTPException(
             status_code=400,
             detail="Paid cash + online + due must equal total amount",
@@ -154,7 +154,7 @@ def create_bill(
             egg_type_name=it.egg_type_name,
             qty_eggs=it.qty_eggs,
             rate=it.rate,
-            amount=round(it.qty_eggs * it.rate, 2),
+            amount=round((it.qty_eggs * it.rate) / 100),
         )
         db.add(bi)
 

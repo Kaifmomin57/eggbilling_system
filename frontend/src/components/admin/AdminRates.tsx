@@ -3,7 +3,6 @@
 
 import React, { useState } from "react";
 import { useStore } from "@/lib/store";
-import { formatINR } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -116,8 +115,8 @@ export function AdminRates() {
           name: form.name.trim(),
           category: form.category,
           eggsPerTray: parseInt(form.eggsPerTray, 10),
-          defaultRate: parseFloat(form.defaultRate),
-          costPrice: parseFloat(form.costPrice),
+          defaultRate: Math.round(parseFloat(form.defaultRate)),
+          costPrice: Math.round(parseFloat(form.costPrice)),
         });
         toast.success(`Product "${form.name}" updated successfully!`);
       } else {
@@ -126,8 +125,8 @@ export function AdminRates() {
           name: form.name.trim(),
           category: form.category,
           eggsPerTray: parseInt(form.eggsPerTray, 10),
-          defaultRate: parseFloat(form.defaultRate),
-          costPrice: parseFloat(form.costPrice),
+          defaultRate: Math.round(parseFloat(form.defaultRate)),
+          costPrice: Math.round(parseFloat(form.costPrice)),
           currentStockTrays: parseInt(form.initialStockTrays || "0", 10),
         });
         toast.success(`Naya product "${form.name}" add ho gaya! 🎉`);
@@ -151,7 +150,7 @@ export function AdminRates() {
   };
 
   const handleQuickRateSave = async (eggTypeId: string) => {
-    const val = parseFloat(inlineRates[eggTypeId]);
+    const val = Math.round(parseFloat(inlineRates[eggTypeId]));
     if (isNaN(val) || val <= 0) {
       toast.error("Valid rate daalein");
       return;
@@ -169,7 +168,7 @@ export function AdminRates() {
   const totalStockTrays = eggTypes.reduce((acc, et) => acc + et.currentStockTrays, 0);
   const avgSellingRate =
     eggTypes.length > 0
-      ? eggTypes.reduce((acc, et) => acc + et.defaultRate, 0) / eggTypes.length
+      ? Math.round(eggTypes.reduce((acc, et) => acc + et.defaultRate, 0) / eggTypes.length)
       : 0;
 
   // Selected customer for custom rate override
@@ -191,11 +190,22 @@ export function AdminRates() {
         <Button
           onClick={openAdd}
           variant="primary"
-          className="font-bold text-xs h-10 px-4 self-start sm:self-auto shadow-sm"
+          className="w-full sm:w-auto font-bold text-xs h-11 px-4 shadow-sm"
         >
           <Plus className="h-4 w-4 mr-1.5" /> Add New Product
         </Button>
       </div>
+
+      {/* Mobile Floating Add Button */}
+      <button
+        type="button"
+        onClick={openAdd}
+        aria-label="Add New Product"
+        className="md:hidden fixed bottom-5 right-5 z-30 flex items-center gap-1.5 rounded-full bg-brand-teal text-white px-4 h-12 shadow-lg font-extrabold text-xs active:scale-95 transition-transform"
+      >
+        <Plus className="h-5 w-5" />
+        <span>Add Product</span>
+      </button>
 
       {/* KPI Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -216,7 +226,7 @@ export function AdminRates() {
             <Coins className="h-4 w-4 text-[#184d28]" />
           </div>
           <p className="text-xl sm:text-2xl font-black text-[#184d28] tabular-nums">
-            ₹{avgSellingRate.toFixed(2)}
+            ₹{Math.round(avgSellingRate)}<span className="text-xs font-semibold text-brand-muted ml-1">/100</span>
           </p>
           <span className="text-[10px] text-brand-muted truncate block">Base shop price</span>
         </Card>
@@ -254,7 +264,7 @@ export function AdminRates() {
               Daily Master Rate Card
             </h2>
             <p className="text-xs text-brand-muted">
-              Live selling rate aur purchase cost per egg / tray
+              Live selling rate aur purchase cost per 100 eggs / tray
             </p>
           </div>
           <div className="relative w-full sm:w-64">
@@ -279,9 +289,9 @@ export function AdminRates() {
             {/* Mobile Cards View (Hidden on Desktop) */}
             <div className="md:hidden space-y-3">
               {filteredEggTypes.map((et) => {
-                const trayPrice = et.defaultRate * et.eggsPerTray;
-                const marginPerEgg = et.defaultRate - et.costPrice;
-                const marginPercent = et.costPrice > 0 ? ((marginPerEgg / et.costPrice) * 100).toFixed(1) : "0";
+                const trayPrice = Math.round((et.defaultRate * et.eggsPerTray) / 100);
+                const marginPer100 = Math.round(et.defaultRate - et.costPrice);
+                const marginPercent = et.costPrice > 0 ? Math.round((marginPer100 / et.costPrice) * 100) : 0;
                 const isEditingRate = editingRateId === et.id;
 
                 return (
@@ -295,7 +305,7 @@ export function AdminRates() {
                           </Badge>
                         </div>
                         <span className="text-[11px] text-brand-muted font-medium">
-                          {et.eggsPerTray} Eggs / Tray · Cost: ₹{et.costPrice.toFixed(2)}
+                          {et.eggsPerTray} Eggs / Tray · Cost: ₹{Math.round(et.costPrice)}/100
                         </span>
                       </div>
 
@@ -326,10 +336,10 @@ export function AdminRates() {
                           <div className="flex items-center gap-1 mt-1">
                             <Input
                               type="number"
-                              step="0.05"
-                              value={inlineRates[et.id] ?? String(et.defaultRate)}
+                              step="1"
+                              value={inlineRates[et.id] ?? String(Math.round(et.defaultRate))}
                               onChange={(e) =>
-                                setInlineRates({ ...inlineRates, [et.id]: e.target.value })
+                                setInlineRates({ ...inlineRates, [et.id]: e.target.value.replace(/\D/g, "") })
                               }
                               className="h-7 w-16 text-xs px-1.5 font-bold"
                               autoFocus
@@ -350,13 +360,13 @@ export function AdminRates() {
                         ) : (
                           <div className="flex items-center gap-1 mt-0.5">
                             <span className="font-black text-sm text-[#184d28] tabular-nums">
-                              ₹{et.defaultRate.toFixed(2)}
+                              ₹{Math.round(et.defaultRate)}
                             </span>
-                            <span className="text-[10px] text-brand-muted">/ egg</span>
+                            <span className="text-[10px] text-brand-muted">/ 100</span>
                             <button
                               onClick={() => {
                                 setEditingRateId(et.id);
-                                setInlineRates({ ...inlineRates, [et.id]: String(et.defaultRate) });
+                                setInlineRates({ ...inlineRates, [et.id]: String(Math.round(et.defaultRate)) });
                               }}
                               className="text-brand-muted hover:text-brand-teal p-0.5 ml-1"
                             >
@@ -365,14 +375,14 @@ export function AdminRates() {
                           </div>
                         )}
                         <span className="text-[10px] text-brand-teal font-semibold block mt-0.5">
-                          ₹{trayPrice.toFixed(0)} / tray
+                          ₹{trayPrice} / tray
                         </span>
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[10px] text-brand-muted font-bold block uppercase">Profit Margin</span>
-                        <span className={`font-black text-sm tabular-nums mt-0.5 block ${marginPerEgg >= 0 ? "text-emerald-700" : "text-red-500"}`}>
-                          +₹{marginPerEgg.toFixed(2)}
+                        <span className="text-[10px] text-brand-muted font-bold block uppercase">Profit / 100</span>
+                        <span className={`font-black text-sm tabular-nums mt-0.5 block ${marginPer100 >= 0 ? "text-emerald-700" : "text-red-500"}`}>
+                          +₹{marginPer100}
                         </span>
                         <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.2 rounded inline-block">
                           +{marginPercent}% margin
@@ -392,19 +402,19 @@ export function AdminRates() {
                   <th className="p-3.5">Product Name</th>
                   <th className="p-3.5">Category</th>
                   <th className="p-3.5">Tray Size</th>
-                  <th className="p-3.5">Purchase Cost</th>
-                  <th className="p-3.5">Selling Rate (₹/Egg)</th>
+                  <th className="p-3.5">Purchase Cost (/100)</th>
+                  <th className="p-3.5">Selling Rate (₹/100)</th>
                   <th className="p-3.5">Rate / Tray</th>
-                  <th className="p-3.5">Margin / Egg</th>
+                  <th className="p-3.5">Margin / 100</th>
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredEggTypes.map((et) => {
-                  const trayPrice = et.defaultRate * et.eggsPerTray;
-                  const trayCost = et.costPrice * et.eggsPerTray;
-                  const marginPerEgg = et.defaultRate - et.costPrice;
-                  const marginPercent = et.costPrice > 0 ? ((marginPerEgg / et.costPrice) * 100).toFixed(1) : "0";
+                  const trayPrice = Math.round((et.defaultRate * et.eggsPerTray) / 100);
+                  const trayCost = Math.round((et.costPrice * et.eggsPerTray) / 100);
+                  const marginPer100 = Math.round(et.defaultRate - et.costPrice);
+                  const marginPercent = et.costPrice > 0 ? Math.round((marginPer100 / et.costPrice) * 100) : 0;
                   const isEditingRate = editingRateId === et.id;
 
                   return (
@@ -422,18 +432,18 @@ export function AdminRates() {
                         {et.eggsPerTray} Eggs
                       </td>
                       <td className="p-3.5 tabular-nums">
-                        <p className="font-bold text-brand-dark">₹{et.costPrice.toFixed(2)}</p>
-                        <p className="text-[10px] text-brand-muted">₹{trayCost.toFixed(1)}/tray</p>
+                        <p className="font-bold text-brand-dark">₹{Math.round(et.costPrice)}</p>
+                        <p className="text-[10px] text-brand-muted">₹{trayCost}/tray</p>
                       </td>
                       <td className="p-3.5">
                         {isEditingRate ? (
                           <div className="flex items-center gap-1.5">
                             <Input
                               type="number"
-                              step="0.05"
-                              value={inlineRates[et.id] ?? String(et.defaultRate)}
+                              step="1"
+                              value={inlineRates[et.id] ?? String(Math.round(et.defaultRate))}
                               onChange={(e) =>
-                                setInlineRates({ ...inlineRates, [et.id]: e.target.value })
+                                setInlineRates({ ...inlineRates, [et.id]: e.target.value.replace(/\D/g, "") })
                               }
                               className="h-7 w-20 text-xs px-2 font-bold"
                               autoFocus
@@ -455,12 +465,12 @@ export function AdminRates() {
                         ) : (
                           <div className="flex items-center gap-1.5">
                             <span className="font-black text-sm text-[#184d28] tabular-nums">
-                              ₹{et.defaultRate.toFixed(2)}
+                              ₹{Math.round(et.defaultRate)}
                             </span>
                             <button
                               onClick={() => {
                                 setEditingRateId(et.id);
-                                setInlineRates({ ...inlineRates, [et.id]: String(et.defaultRate) });
+                                setInlineRates({ ...inlineRates, [et.id]: String(Math.round(et.defaultRate)) });
                               }}
                               className="text-brand-muted hover:text-brand-teal p-0.5"
                               title="Edit Rate"
@@ -471,11 +481,11 @@ export function AdminRates() {
                         )}
                       </td>
                       <td className="p-3.5 font-black text-brand-teal tabular-nums text-sm">
-                        ₹{trayPrice.toFixed(2)}
+                        ₹{trayPrice}
                       </td>
                       <td className="p-3.5 tabular-nums">
-                        <p className={`font-bold ${marginPerEgg >= 0 ? "text-[#184d28]" : "text-red-500"}`}>
-                          +{formatINR(marginPerEgg)}
+                        <p className={`font-bold ${marginPer100 >= 0 ? "text-[#184d28]" : "text-red-500"}`}>
+                          +₹{marginPer100}
                         </p>
                         <p className="text-[10px] text-brand-muted">+{marginPercent}%</p>
                       </td>
@@ -558,11 +568,11 @@ export function AdminRates() {
                       <tr key={et.id} className="hover:bg-brand-ice/10">
                         <td className="p-3 font-bold text-brand-dark">{et.name}</td>
                         <td className="p-3 text-brand-muted tabular-nums">
-                          ₹{et.defaultRate.toFixed(2)}/egg
+                          ₹{Math.round(et.defaultRate)}/100
                         </td>
                         <td className="p-3">
                           <span className={`font-black text-sm tabular-nums ${hasSpecial ? "text-brand-teal" : "text-brand-dark"}`}>
-                            ₹{custRate.toFixed(2)}
+                            ₹{Math.round(custRate)}/100
                           </span>
                           {hasSpecial && (
                             <Badge variant="mint" className="ml-2 text-[10px]">
@@ -571,7 +581,7 @@ export function AdminRates() {
                           )}
                         </td>
                         <td className="p-3 font-bold text-brand-dark tabular-nums">
-                          ₹{(custRate * et.eggsPerTray).toFixed(2)}
+                          ₹{Math.round((custRate * et.eggsPerTray) / 100)}
                         </td>
                         <td className="p-3 text-right">
                           <Button
@@ -579,11 +589,11 @@ export function AdminRates() {
                             variant="outline"
                             onClick={() => {
                               const newRateStr = prompt(
-                                `Set special rate for ${selectedCustomer.name} on ${et.name} (Current: ₹${custRate.toFixed(2)}):`,
-                                String(custRate)
+                                `Set special rate per 100 eggs for ${selectedCustomer.name} on ${et.name} (Current: ₹${Math.round(custRate)}):`,
+                                String(Math.round(custRate))
                               );
                               if (newRateStr !== null) {
-                                const newR = parseFloat(newRateStr);
+                                const newR = Math.round(parseFloat(newRateStr));
                                 if (!isNaN(newR) && newR > 0) {
                                   updateCustomerRate(selectedCustomer.id, et.id, newR);
                                   toast.success(`Updated rate for ${selectedCustomer.name}!`);
@@ -670,26 +680,26 @@ export function AdminRates() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Purchase Cost (₹/Egg)" required error={errors.costPrice}>
+            <FormField label="Purchase Cost (₹/100 Eggs)" required error={errors.costPrice}>
               <Input
                 type="number"
-                step="0.05"
-                min={0.1}
-                placeholder="e.g. 5.50"
+                step="1"
+                min={1}
+                placeholder="e.g. 550"
                 value={form.costPrice}
-                onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
+                onChange={(e) => setForm({ ...form, costPrice: e.target.value.replace(/\D/g, "") })}
                 className={errors.costPrice ? "border-red-400" : ""}
               />
             </FormField>
 
-            <FormField label="Selling Rate (₹/Egg)" required error={errors.defaultRate}>
+            <FormField label="Selling Rate (₹/100 Eggs)" required error={errors.defaultRate}>
               <Input
                 type="number"
-                step="0.05"
-                min={0.1}
-                placeholder="e.g. 6.50"
+                step="1"
+                min={1}
+                placeholder="e.g. 650"
                 value={form.defaultRate}
-                onChange={(e) => setForm({ ...form, defaultRate: e.target.value })}
+                onChange={(e) => setForm({ ...form, defaultRate: e.target.value.replace(/\D/g, "") })}
                 className={errors.defaultRate ? "border-red-400" : ""}
               />
             </FormField>
@@ -717,20 +727,20 @@ export function AdminRates() {
                 <div>
                   <span className="text-brand-muted">Selling per Tray:</span>
                   <p className="font-black text-sm text-brand-teal">
-                    ₹{(parseFloat(form.defaultRate || "0") * parseInt(form.eggsPerTray || "30", 10)).toFixed(2)}
+                    ₹{Math.round((parseFloat(form.defaultRate || "0") * parseInt(form.eggsPerTray || "30", 10)) / 100)}
                   </p>
                 </div>
                 <div>
                   <span className="text-brand-muted">Cost per Tray:</span>
                   <p className="font-bold text-sm">
-                    ₹{(parseFloat(form.costPrice || "0") * parseInt(form.eggsPerTray || "30", 10)).toFixed(2)}
+                    ₹{Math.round((parseFloat(form.costPrice || "0") * parseInt(form.eggsPerTray || "30", 10)) / 100)}
                   </p>
                 </div>
               </div>
               <div className="pt-1 border-t border-border flex justify-between items-center">
-                <span className="text-brand-muted">Net Margin per Egg:</span>
+                <span className="text-brand-muted">Net Margin per 100 Eggs:</span>
                 <span className="font-black text-[#184d28]">
-                  +₹{(parseFloat(form.defaultRate || "0") - parseFloat(form.costPrice || "0")).toFixed(2)} / egg
+                  +₹{Math.round(parseFloat(form.defaultRate || "0") - parseFloat(form.costPrice || "0"))} / 100
                 </span>
               </div>
             </div>

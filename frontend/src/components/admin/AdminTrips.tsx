@@ -149,11 +149,22 @@ export function AdminTrips() {
             Audit vehicle loads, reconciliation, dispatch delivery vans and approve closing hisaab
           </p>
         </div>
-        <Button variant="primary" onClick={() => setCreateOpen(true)} className="font-bold text-xs h-10 shadow-sm">
+        <Button variant="primary" onClick={() => setCreateOpen(true)} className="w-full sm:w-auto font-bold text-xs h-11 shadow-sm">
           <Plus className="h-4 w-4 mr-1.5" />
-          <span>+ New Trip Banayein</span>
+          <span>New Trip Banayein</span>
         </Button>
       </div>
+
+      {/* Mobile Floating Add Button */}
+      <button
+        type="button"
+        onClick={() => setCreateOpen(true)}
+        aria-label="New Trip Banayein"
+        className="md:hidden fixed bottom-5 right-5 z-30 flex items-center gap-1.5 rounded-full bg-brand-teal text-white px-4 h-12 shadow-lg font-extrabold text-xs active:scale-95 transition-transform"
+      >
+        <Plus className="h-5 w-5" />
+        <span>New Trip</span>
+      </button>
 
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">

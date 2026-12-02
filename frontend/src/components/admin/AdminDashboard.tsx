@@ -317,8 +317,8 @@ export function AdminDashboard() {
                         />
                       </div>
                       <div className="flex justify-between text-[10px] text-brand-muted">
-                        <span>Rate: ₹{et.defaultRate.toFixed(2)}/egg</span>
-                        <span>Cost: ₹{et.costPrice.toFixed(2)}</span>
+                        <span>Rate: ₹{Math.round(et.defaultRate)}/100</span>
+                        <span>Cost: ₹{Math.round(et.costPrice)}/100</span>
                       </div>
                     </div>
                   );

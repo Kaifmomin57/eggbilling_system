@@ -37,18 +37,19 @@ export function AdminStock() {
   };
   const [form, setForm] = useState<StockFormData>(emptyForm);
 
-  const totalCost =
-    (parseInt(form.qtyTrays) || 0) *
-    (eggTypes.find((et) => et.id === form.eggTypeId)?.eggsPerTray || 30) *
-    (parseFloat(form.purchaseRatePerEgg) || 0);
-
   const selectedEggType = eggTypes.find((et) => et.id === form.eggTypeId);
+  const totalCost = Math.round(
+    ((parseInt(form.qtyTrays) || 0) *
+      (selectedEggType?.eggsPerTray || 30) *
+      (parseInt(form.purchaseRatePerEgg) || 0)) /
+      100
+  );
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
     if (!form.eggTypeId) errs.eggTypeId = "Egg type select karo";
     if (!form.qtyTrays || parseInt(form.qtyTrays) <= 0) errs.qtyTrays = "Qty must be > 0";
-    if (!form.purchaseRatePerEgg || parseFloat(form.purchaseRatePerEgg) <= 0) errs.purchaseRatePerEgg = "Rate must be > 0";
+    if (!form.purchaseRatePerEgg || parseInt(form.purchaseRatePerEgg) <= 0) errs.purchaseRatePerEgg = "Rate must be > 0";
     setFormErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -62,7 +63,7 @@ export function AdminStock() {
         eggTypeId: form.eggTypeId,
         eggTypeName: et.name,
         qtyTrays: parseInt(form.qtyTrays),
-        purchaseRatePerEgg: parseFloat(form.purchaseRatePerEgg),
+        purchaseRatePerEgg: Math.round(parseInt(form.purchaseRatePerEgg)),
         supplier: form.supplier.trim() || "Direct Purchase",
         notes: form.notes.trim(),
         totalCost,
@@ -87,11 +88,22 @@ export function AdminStock() {
           <h1 className="text-2xl font-black text-brand-dark tracking-tight">Godown Egg Stock</h1>
           <p className="text-xs text-brand-muted">Single Source of Truth inventory movements & thresholds</p>
         </div>
-        <Button variant="primary" onClick={() => { setForm(emptyForm); setFormErrors({}); setDrawerOpen(true); }} className="font-bold text-xs h-10">
+        <Button variant="primary" onClick={() => { setForm(emptyForm); setFormErrors({}); setDrawerOpen(true); }} className="w-full sm:w-auto font-bold text-xs h-11">
           <Plus className="h-4 w-4 mr-1.5" />
-          <span> Add Stock Purchase</span>
+          <span>Add Stock Purchase</span>
         </Button>
       </div>
+
+      {/* Mobile Floating Add Button */}
+      <button
+        type="button"
+        onClick={() => { setForm(emptyForm); setFormErrors({}); setDrawerOpen(true); }}
+        aria-label="Add Stock Purchase"
+        className="md:hidden fixed bottom-5 right-5 z-30 flex items-center gap-1.5 rounded-full bg-brand-teal text-white px-4 h-12 shadow-lg font-extrabold text-xs active:scale-95 transition-transform"
+      >
+        <Plus className="h-5 w-5" />
+        <span>Add Stock</span>
+      </button>
 
       {/* Stock Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -118,8 +130,8 @@ export function AdminStock() {
               </div>
             </div>
             <div className="pt-1 border-t border-border flex justify-between text-xs text-brand-muted">
-              <span>Standard: ₹{et.defaultRate.toFixed(2)}</span>
-              <span>Cost: ₹{et.costPrice.toFixed(2)}</span>
+              <span>Standard: ₹{Math.round(et.defaultRate)}/100</span>
+              <span>Cost: ₹{Math.round(et.costPrice)}/100</span>
             </div>
           </Card>
         ))}
@@ -156,7 +168,7 @@ export function AdminStock() {
                         {formatINR(entry.totalCost)}
                       </span>
                       <span className="text-[11px] font-bold text-brand-teal tabular-nums">
-                        {entry.qtyTrays} Trays @ ₹{entry.purchaseRatePerEgg.toFixed(2)}
+                        {entry.qtyTrays} Trays @ ₹{Math.round(entry.purchaseRatePerEgg)}/100
                       </span>
                     </div>
                   </div>
@@ -181,7 +193,7 @@ export function AdminStock() {
                     <th className="p-3">Date</th>
                     <th className="p-3">Egg Type</th>
                     <th className="p-3">Qty (Trays)</th>
-                    <th className="p-3">Rate / Egg</th>
+                    <th className="p-3">Rate / 100 Eggs</th>
                     <th className="p-3">Supplier</th>
                     <th className="p-3">Total Cost</th>
                     <th className="p-3"></th>
@@ -193,7 +205,7 @@ export function AdminStock() {
                       <td className="p-3 text-brand-muted">{entry.date}</td>
                       <td className="p-3 font-bold text-brand-dark">{entry.eggTypeName}</td>
                       <td className="p-3 font-black text-brand-teal tabular-nums">{entry.qtyTrays}</td>
-                      <td className="p-3 tabular-nums">₹{entry.purchaseRatePerEgg.toFixed(2)}</td>
+                      <td className="p-3 tabular-nums">₹{Math.round(entry.purchaseRatePerEgg)}/100</td>
                       <td className="p-3 text-brand-muted">{entry.supplier}</td>
                       <td className="p-3 font-black text-brand-dark tabular-nums">{formatINR(entry.totalCost)}</td>
                       <td className="p-3">
@@ -261,14 +273,14 @@ export function AdminStock() {
           </div>
         </FormField>
 
-        <FormField label="Purchase Rate per Egg (₹)" required error={formErrors.purchaseRatePerEgg}>
+        <FormField label="Purchase Rate per 100 Eggs (₹)" required error={formErrors.purchaseRatePerEgg}>
           <Input
             type="number"
-            step="0.01"
-            min={0}
-            placeholder="e.g. 5.40"
+            step="1"
+            min={1}
+            placeholder="e.g. 540"
             value={form.purchaseRatePerEgg}
-            onChange={(e) => field("purchaseRatePerEgg", e.target.value)}
+            onChange={(e) => field("purchaseRatePerEgg", e.target.value.replace(/\D/g, ""))}
             className={formErrors.purchaseRatePerEgg ? "border-red-400 focus:ring-red-400" : ""}
           />
         </FormField>
@@ -296,8 +308,8 @@ export function AdminStock() {
           <div className="rounded-xl bg-brand-cream border border-border p-4 space-y-1 text-xs">
             <p className="font-bold text-brand-dark">Purchase Summary</p>
             <p className="text-brand-muted">
-              Qty: <strong>{form.qtyTrays} trays</strong> × <strong>₹{form.purchaseRatePerEgg}/egg</strong>
-              {selectedEggType && <> × <strong>{selectedEggType.eggsPerTray} eggs/tray</strong></>}
+              Qty: <strong>{form.qtyTrays} trays</strong> × <strong>₹{form.purchaseRatePerEgg}/100 eggs</strong>
+              {selectedEggType && <> ({selectedEggType.eggsPerTray} eggs/tray)</>}
             </p>
             <p className="text-lg font-black text-brand-teal">Total: {formatINR(totalCost)}</p>
           </div>

@@ -76,7 +76,7 @@ export function Drawer({
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 320 }}
             className={cn(
-              "relative z-10 flex flex-col bg-white shadow-2xl w-full h-full min-h-screen",
+              "relative z-10 flex flex-col bg-white shadow-2xl w-full h-full max-h-[100dvh]",
               width
             )}
           >

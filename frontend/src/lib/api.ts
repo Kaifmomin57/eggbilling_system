@@ -144,4 +144,26 @@ export const api = {
   }) => request<any>("/damages/", { method: "POST", body: JSON.stringify(data) }),
   updateDamageStatus: (damageId: string, status: string) =>
     request<any>(`/damages/${damageId}/status?status=${status}`, { method: "PUT" }),
+
+  // Worker Attendance & Advance Payments
+  getWorkerAttendance: (date: string) =>
+    request<any[]>(`/workers/attendance?date=${encodeURIComponent(date)}`),
+  markWorkerAttendance: (data: {
+    worker_id: string;
+    date: string;
+    status: "PRESENT" | "HALF_DAY" | "ABSENT";
+    notes?: string;
+  }) => request<any>("/workers/attendance", { method: "POST", body: JSON.stringify(data) }),
+
+  getWorkerAdvances: (workerId?: string) =>
+    request<any[]>(workerId ? `/workers/advances?worker_id=${encodeURIComponent(workerId)}` : "/workers/advances"),
+  addWorkerAdvance: (data: {
+    worker_id: string;
+    amount: number;
+    mode: "CASH" | "ONLINE";
+    date: string;
+    notes?: string;
+  }) => request<any>("/workers/advances", { method: "POST", body: JSON.stringify(data) }),
+  deleteWorkerAdvance: (advanceId: string) =>
+    request<any>(`/workers/advances/${advanceId}`, { method: "DELETE" }),
 };

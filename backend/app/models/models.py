@@ -181,3 +181,30 @@ class Payment(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     
     customer = relationship("Customer", back_populates="payments")
+
+
+class WorkerAttendance(Base):
+    __tablename__ = "worker_attendance"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    worker_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    date = Column(String(10), nullable=False, index=True)  # YYYY-MM-DD
+    status = Column(String(20), default="PRESENT", nullable=False)  # PRESENT, HALF_DAY, ABSENT
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    worker = relationship("User")
+
+
+class WorkerAdvance(Base):
+    __tablename__ = "worker_advances"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    worker_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    amount = Column(Integer, nullable=False)
+    mode = Column(String(20), default="CASH", nullable=False)  # CASH, ONLINE
+    date = Column(String(10), nullable=False, index=True)  # YYYY-MM-DD
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    worker = relationship("User")

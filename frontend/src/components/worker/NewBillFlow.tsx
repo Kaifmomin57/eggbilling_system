@@ -37,7 +37,7 @@ interface NewBillFlowProps {
 }
 
 export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
-  const { customers, eggTypes, trip, addBill, addCustomer } = useStore();
+  const { customers, eggTypes, trip, addBill, addCustomer, addDamage, currentUser } = useStore();
   const { t } = useLanguage();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
@@ -134,6 +134,12 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
   const [createdBill, setCreatedBill] = useState<Bill | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Optional Damage Egg reporting during billing
+  const [reportDamageOpen, setReportDamageOpen] = useState(false);
+  const [damageEggTypeId, setDamageEggTypeId] = useState<string>("");
+  const [damageQtyEggs, setDamageQtyEggs] = useState<number>(0);
+  const [damageReason, setDamageReason] = useState<string>("");
+
   // Selected Customer details
   const selectedCustomer = useMemo(() => {
     return customers.find((c) => c.id === selectedCustomerId) || null;
@@ -166,7 +172,7 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
         const rate =
           it.customRate !== undefined ? it.customRate : baseRate;
         const totalEggs = it.trays * eggType.eggsPerTray + it.eggs;
-        const amount = Math.round(totalEggs * rate);
+        const amount = Math.round((totalEggs * rate) / 100);
         return {
           eggTypeId: it.eggTypeId,
           eggTypeName: eggType.name,
@@ -259,6 +265,27 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
         traysReturned,
       });
 
+      // If worker also reported broken/damaged eggs while billing
+      if (reportDamageOpen && damageQtyEggs > 0) {
+        const dmgEgg =
+          eggTypes.find((e) => e.id === damageEggTypeId) || eggTypes[0];
+        if (dmgEgg) {
+          const lossAmount = Math.round(
+            ((dmgEgg.costPrice || 600) * damageQtyEggs) / 100
+          );
+          await addDamage({
+            workerName: currentUser?.name || trip.workerName || "Worker",
+            eggTypeName: dmgEgg.name,
+            category: dmgEgg.category,
+            qtyEggs: damageQtyEggs,
+            lossAmount,
+            reason:
+              damageReason.trim() ||
+              `Delivery crack (${selectedCustomer.name})`,
+          });
+        }
+      }
+
       setCreatedBill(newBill);
       setStep(6);
       confetti({
@@ -333,7 +360,7 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                   setNewCustName(searchQuery);
                   setShowAddCustomerModal(true);
                 }}
-                className="flex items-center gap-1 text-xs font-bold text-brand-teal hover:underline"
+                className="flex items-center gap-1.5 text-xs font-extrabold text-brand-teal bg-brand-ice/60 hover:bg-brand-ice px-3 py-1.5 rounded-xl border border-brand-teal/20 transition-colors"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>+ Naya Grahak</span>
@@ -619,7 +646,7 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                 const effectiveRate = item.customRate !== undefined ? item.customRate : baseRate;
                 const isCustomRate = item.customRate !== undefined && item.customRate !== baseRate;
                 const lineTotal = Math.round(
-                  (item.trays * ept + item.eggs) * effectiveRate
+                  ((item.trays * ept + item.eggs) * effectiveRate) / 100
                 );
 
                 return (
@@ -725,20 +752,20 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                         <span className="text-xs text-brand-muted shrink-0">₹</span>
                         <input
                           type="text"
-                          inputMode="decimal"
+                          inputMode="numeric"
                           autoFocus
-                          value={item.rateInput ?? (item.customRate !== undefined ? item.customRate : baseRate).toString()}
+                          value={item.rateInput ?? String(Math.round(item.customRate !== undefined ? item.customRate : baseRate))}
                           onChange={(e) => {
                             const newItems = [...items];
-                            newItems[idx] = { ...newItems[idx], rateInput: e.target.value };
+                            newItems[idx] = { ...newItems[idx], rateInput: e.target.value.replace(/\D/g, "") };
                             setItems(newItems);
                           }}
                           onBlur={() => {
-                            const parsed = parseFloat(item.rateInput ?? "");
+                            const parsed = parseInt(item.rateInput ?? "", 10);
                             const newItems = [...items];
                             newItems[idx] = {
                               ...newItems[idx],
-                              customRate: isNaN(parsed) ? undefined : parsed,
+                              customRate: isNaN(parsed) || parsed <= 0 ? undefined : parsed,
                               rateInput: undefined,
                               rateEditOpen: false,
                             };
@@ -746,11 +773,11 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                           }}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
-                              const parsed = parseFloat(item.rateInput ?? "");
+                              const parsed = parseInt(item.rateInput ?? "", 10);
                               const newItems = [...items];
                               newItems[idx] = {
                                 ...newItems[idx],
-                                customRate: isNaN(parsed) ? undefined : parsed,
+                                customRate: isNaN(parsed) || parsed <= 0 ? undefined : parsed,
                                 rateInput: undefined,
                                 rateEditOpen: false,
                               };
@@ -763,9 +790,9 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                             }
                           }}
                           className="flex-1 h-9 rounded-xl border-2 border-brand-teal bg-white px-3 text-sm font-black text-brand-dark focus:outline-none tabular-nums"
-                          placeholder={baseRate.toFixed(2)}
+                          placeholder={String(Math.round(baseRate))}
                         />
-                        <span className="text-xs text-brand-muted shrink-0">/ egg</span>
+                        <span className="text-xs text-brand-muted shrink-0">/ 100 eggs</span>
                         {/* Reset to base rate */}
                         {isCustomRate && (
                           <button
@@ -792,7 +819,7 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                             newItems[idx] = {
                               ...newItems[idx],
                               rateEditOpen: true,
-                              rateInput: (item.customRate !== undefined ? item.customRate : baseRate).toString(),
+                              rateInput: String(Math.round(item.customRate !== undefined ? item.customRate : baseRate)),
                             };
                             setItems(newItems);
                           }}
@@ -803,9 +830,9 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                           <span>
                             Rate:{" "}
                             <strong className={isCustomRate ? "text-amber-700" : "text-brand-dark"}>
-                              ₹{effectiveRate.toFixed(2)}
+                              ₹{Math.round(effectiveRate)}
                             </strong>
-                            {" "}<span className="text-brand-muted">/ egg</span>
+                            {" "}<span className="text-brand-muted">/ 100 eggs</span>
                           </span>
                           {isCustomRate && (
                             <span className="ml-1 text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700">
@@ -851,6 +878,91 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                 <span>+ Dusra Egg Type Jodein</span>
               </Button>
             )}
+
+            {/* Optional Damage Egg Reporting During Billing */}
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !reportDamageOpen;
+                    setReportDamageOpen(next);
+                    if (next && !damageEggTypeId) {
+                      setDamageEggTypeId(
+                        availableTripStock[0]?.eggType.id || eggTypes[0]?.id || ""
+                      );
+                      if (damageQtyEggs === 0) setDamageQtyEggs(1);
+                    }
+                  }}
+                  className="flex items-center gap-2 text-xs font-extrabold text-amber-800"
+                >
+                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                  <span>
+                    {reportDamageOpen
+                      ? "Toota / Damage Anda Report (Chalu)"
+                      : "+ Toota / Damage Anda Report Karein"}
+                  </span>
+                </button>
+                {reportDamageOpen && damageQtyEggs > 0 && (
+                  <Badge variant="warning" className="text-[10px]">
+                    {damageQtyEggs} eggs
+                  </Badge>
+                )}
+              </div>
+
+              {reportDamageOpen && (
+                <div className="space-y-2.5 pt-2 border-t border-amber-200/70">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[11px] font-bold text-brand-muted block mb-1">
+                        Egg Type
+                      </label>
+                      <select
+                        value={damageEggTypeId || eggTypes[0]?.id || ""}
+                        onChange={(e) => setDamageEggTypeId(e.target.value)}
+                        className="w-full h-10 rounded-xl border border-border bg-white px-2.5 text-xs font-bold text-brand-dark"
+                      >
+                        {(availableTripStock.length > 0
+                          ? availableTripStock.map((s) => s.eggType)
+                          : eggTypes
+                        ).map((et) => (
+                          <option key={et.id} value={et.id}>
+                            {et.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-brand-muted block mb-1">
+                        Toote Ande (Qty Eggs)
+                      </label>
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={damageQtyEggs || ""}
+                        placeholder="e.g. 5"
+                        onChange={(e) =>
+                          setDamageQtyEggs(
+                            Math.max(0, parseInt(e.target.value || "0", 10))
+                          )
+                        }
+                        className="h-10 text-sm font-black bg-white"
+                      />
+                    </div>
+                  </div>
+                  <Input
+                    placeholder="Reason (e.g. Delivery me crack / Tray gir gaya)"
+                    value={damageReason}
+                    onChange={(e) => setDamageReason(e.target.value)}
+                    className="h-9 text-xs bg-white"
+                  />
+                  <p className="text-[11px] text-amber-800/80 font-medium">
+                    Sold eggs upar daalein — yahan likhe toote ande bill save hone par Admin ke Damage report mein save honge.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Sticky Total Bar */}
@@ -1122,6 +1234,15 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                 {formatINR(billTotal)}
               </span>
             </div>
+
+            {reportDamageOpen && damageQtyEggs > 0 && (
+              <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-800 flex items-center justify-between">
+                <span>⚠️ Damage Anda Report:</span>
+                <span>
+                  {damageQtyEggs} eggs ({eggTypes.find((e) => e.id === damageEggTypeId)?.name || "Egg"})
+                </span>
+              </div>
+            )}
           </div>
 
           <Button

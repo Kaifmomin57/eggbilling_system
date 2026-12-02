@@ -15,15 +15,15 @@ export function LoginScreen() {
   const { loginAsWorker, loginAsAdmin } = useStore();
   const { t } = useLanguage();
   const [role, setRole] = useState<"WORKER" | "ADMIN">("WORKER");
-  
+
   // Worker inputs
   const [workerPhone, setWorkerPhone] = useState("");
   const [workerPin, setWorkerPin] = useState("");
-  
+
   // Admin inputs
   const [adminPhone, setAdminPhone] = useState("9999999999");
   const [adminPassword, setAdminPassword] = useState("");
-  
+
   const [loading, setLoading] = useState(false);
 
   const handleWorkerLogin = async (e: React.FormEvent) => {
@@ -96,11 +96,10 @@ export function LoginScreen() {
           <button
             type="button"
             onClick={() => setRole("WORKER")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              role === "WORKER"
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${role === "WORKER"
                 ? "bg-brand-teal text-white shadow-xs"
                 : "text-brand-muted hover:text-brand-dark"
-            }`}
+              }`}
           >
             <Truck className="h-4 w-4" />
             <span>{t("deliveryWorker")}</span>
@@ -109,11 +108,10 @@ export function LoginScreen() {
           <button
             type="button"
             onClick={() => setRole("ADMIN")}
-            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${
-              role === "ADMIN"
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all ${role === "ADMIN"
                 ? "bg-brand-teal text-white shadow-xs"
                 : "text-brand-muted hover:text-brand-dark"
-            }`}
+              }`}
           >
             <ShieldCheck className="h-4 w-4" />
             <span>{t("shopAdmin")}</span>
@@ -227,20 +225,7 @@ export function LoginScreen() {
               <ArrowRight className="h-4 w-4" />
             </Button>
 
-            {/* Quick Demo Fill */}
-            <div className="pt-2 text-center">
-              <p className="text-[11px] text-brand-muted mb-1.5">{t("defaultAdminCreds")}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminPhone("9999999999");
-                  setAdminPassword("admin123");
-                }}
-                className="text-xs font-bold text-brand-teal hover:underline bg-brand-ice/40 px-3 py-1 rounded-lg"
-              >
-                Owner (PIN: admin123)
-              </button>
-            </div>
+
           </form>
         )}
       </Card>

@@ -235,12 +235,23 @@ export function AdminCustomers() {
         <Button
           variant="primary"
           onClick={openAdd}
-          className="font-extrabold text-sm h-11 px-5 shadow-xs shrink-0"
+          className="w-full sm:w-auto font-extrabold text-sm h-11 px-5 shadow-xs shrink-0"
         >
           <Plus className="h-4 w-4 mr-2" />
           Naya Grahak Add Karein
         </Button>
       </div>
+
+      {/* Mobile Floating Add Button */}
+      <button
+        type="button"
+        onClick={openAdd}
+        aria-label="Naya Grahak Add Karein"
+        className="md:hidden fixed bottom-5 right-5 z-30 flex items-center gap-1.5 rounded-full bg-brand-teal text-white px-4 h-12 shadow-lg font-extrabold text-xs active:scale-95 transition-transform"
+      >
+        <Plus className="h-5 w-5" />
+        <span>Add Grahak</span>
+      </button>
 
       {/* ── KPI Row ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -463,7 +474,7 @@ export function AdminCustomers() {
                                 : "bg-brand-cream text-brand-dark/70 border border-border"
                             }`}
                           >
-                            {et.name}: ₹{rate.toFixed(2)}
+                            {et.name}: ₹{Math.round(rate)}/100
                           </span>
                         );
                       })}
@@ -512,7 +523,7 @@ export function AdminCustomers() {
                                   {et.name}
                                 </p>
                                 <p className="text-xs text-brand-muted mt-0.5">
-                                  Tray = ₹{(currentRate * et.eggsPerTray).toFixed(1)} &nbsp;•&nbsp; {et.eggsPerTray} pcs
+                                  Tray = ₹{Math.round((currentRate * et.eggsPerTray) / 100)} &nbsp;•&nbsp; {et.eggsPerTray} pcs
                                 </p>
                                 {isCustom && (
                                   <span className="text-[10px] font-bold text-brand-teal uppercase tracking-wide mt-0.5 block">
@@ -525,10 +536,10 @@ export function AdminCustomers() {
                                 <div className="flex items-center gap-2">
                                   <input
                                     type="number"
-                                    step="0.05"
+                                    step="1"
                                     value={editingRate.value}
                                     onChange={(e) =>
-                                      setEditingRate({ ...editingRate, value: e.target.value })
+                                      setEditingRate({ ...editingRate, value: e.target.value.replace(/\D/g, "") })
                                     }
                                     onKeyDown={(e) => {
                                       if (e.key === "Enter") handleSaveRate();
@@ -556,12 +567,12 @@ export function AdminCustomers() {
                                     setEditingRate({
                                       custId: cust.id,
                                       eggTypeId: et.id,
-                                      value: currentRate.toFixed(2),
+                                      value: String(Math.round(currentRate)),
                                     })
                                   }
                                   className="flex items-center gap-1.5 font-black text-xl text-brand-teal hover:underline tabular-nums"
                                 >
-                                  ₹{currentRate.toFixed(2)}
+                                  ₹{Math.round(currentRate)}<span className="text-xs font-semibold text-brand-muted">/100</span>
                                   <Pencil className="h-3.5 w-3.5 text-brand-muted" />
                                 </button>
                               )}
@@ -719,8 +730,8 @@ export function AdminCustomers() {
                     <div key={et.id} className="p-3 rounded-xl bg-brand-cream/70 border border-border">
                       <p className="text-xs font-bold text-brand-dark">{et.name}</p>
                       <p className="text-lg font-black text-brand-teal tabular-nums">
-                        ₹{rate.toFixed(2)}
-                        <span className="text-xs font-normal text-brand-muted ml-1">/ anda</span>
+                        ₹{Math.round(rate)}
+                        <span className="text-xs font-normal text-brand-muted ml-1">/ 100 eggs</span>
                       </p>
                     </div>
                   );

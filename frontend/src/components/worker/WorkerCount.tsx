@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Drawer, FormField } from "@/components/ui/drawer";
 import { toast } from "sonner";
 import { ClipboardCheck, Plus } from "lucide-react";
 
@@ -20,14 +21,10 @@ export function WorkerCount() {
   const [emptyTraysReturned, setEmptyTraysReturned] = useState(25);
   const [declaredCash, setDeclaredCash] = useState<number>(trip.expectedCash);
 
-  // Damage reporting mini-form (modal UI pending — state kept for future)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // Damage reporting mini-form
   const [showDamageModal, setShowDamageModal] = useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [damageEggType, setDamageEggType] = useState(eggTypes[0]?.name || "White Table Egg");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [damageQty, setDamageQty] = useState(6);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [damageCategory, setDamageCategory] = useState<"HIGH" | "LOW">("LOW");
   const [damageReason, setDamageReason] = useState("");
 
@@ -40,11 +37,10 @@ export function WorkerCount() {
     });
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleAddDamage = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddDamage = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     const eggObj = eggTypes.find((et) => et.name === damageEggType);
-    const cost = (eggObj?.costPrice || 6) * damageQty;
+    const cost = Math.round(((eggObj?.costPrice || 600) * damageQty) / 100);
     addDamage({
       workerName: trip.workerName,
       eggTypeName: damageEggType,
@@ -175,6 +171,69 @@ export function WorkerCount() {
           <span>{t("submitSettlementBtn")}</span>
         </Button>
       </div>
+
+      {/* Damage Reporting Drawer */}
+      <Drawer
+        open={showDamageModal}
+        onClose={() => setShowDamageModal(false)}
+        title="Toota / Damage Anda Report"
+        subtitle="Trip ke dauran toote hue ande add karein"
+        footer={
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowDamageModal(false)}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => handleAddDamage()}
+              className="flex-1 font-bold"
+            >
+              Save Damage
+            </Button>
+          </div>
+        }
+      >
+        <FormField label="Egg Type">
+          <select
+            value={damageEggType}
+            onChange={(e) => {
+              const name = e.target.value;
+              setDamageEggType(name);
+              const found = eggTypes.find((et) => et.name === name);
+              if (found) setDamageCategory(found.category);
+            }}
+            className="w-full h-11 rounded-xl border border-border bg-white px-3 text-sm font-semibold text-brand-dark"
+          >
+            {eggTypes.map((et) => (
+              <option key={et.id} value={et.name}>
+                {et.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+
+        <FormField label="Toote Ande (Qty Eggs)">
+          <Input
+            type="number"
+            min={1}
+            value={damageQty}
+            onChange={(e) => setDamageQty(Math.max(1, parseInt(e.target.value || "1", 10)))}
+          />
+        </FormField>
+
+        <FormField label="Reason">
+          <Input
+            placeholder="e.g. Transport crack"
+            value={damageReason}
+            onChange={(e) => setDamageReason(e.target.value)}
+          />
+        </FormField>
+      </Drawer>
     </div>
   );
 }

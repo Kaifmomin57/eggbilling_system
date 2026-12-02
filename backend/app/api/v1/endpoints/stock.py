@@ -49,7 +49,8 @@ def add_stock_entry(
         raise HTTPException(status_code=404, detail="Egg type not found")
 
     eggs_per_tray = egg.eggs_per_tray or 30
-    total_cost = round(data.qty_trays * eggs_per_tray * data.purchase_rate_per_egg, 2)
+    # purchase_rate_per_egg stores rate per 100 eggs
+    total_cost = round((data.qty_trays * eggs_per_tray * data.purchase_rate_per_egg) / 100)
 
     entry = StockEntry(
         date=data.date,

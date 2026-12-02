@@ -242,3 +242,46 @@ class PaymentCollect(BaseModel):
     amount: float = Field(..., gt=0, le=10000000)
     mode: Literal["CASH", "ONLINE"] = "CASH"
     notes: Optional[str] = Field(default=None, max_length=500)
+
+
+# Worker Attendance
+class AttendanceMark(BaseModel):
+    worker_id: str = Field(..., min_length=1, max_length=36)
+    date: str = Field(..., min_length=8, max_length=10)
+    status: Literal["PRESENT", "HALF_DAY", "ABSENT"]
+    notes: Optional[str] = Field(default=None, max_length=300)
+
+
+class AttendanceOut(BaseModel):
+    id: str
+    worker_id: str
+    worker_name: str
+    date: str
+    status: str
+    notes: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+# Worker Advance Payment
+class AdvanceCreate(BaseModel):
+    worker_id: str = Field(..., min_length=1, max_length=36)
+    amount: int = Field(..., gt=0, le=1000000)
+    mode: Literal["CASH", "ONLINE"] = "CASH"
+    date: str = Field(..., min_length=8, max_length=10)
+    notes: Optional[str] = Field(default=None, max_length=300)
+
+
+class AdvanceOut(BaseModel):
+    id: str
+    worker_id: str
+    worker_name: str
+    amount: int
+    mode: str
+    date: str
+    notes: Optional[str] = None
+    created_at: Optional[str] = None
+
+    class Config:
+        from_attributes = True

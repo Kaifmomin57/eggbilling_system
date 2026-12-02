@@ -47,7 +47,7 @@ def get_customers(
 def create_customer(
     data: CustomerCreate,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
+    _user: User = Depends(get_current_user),
 ):
     customer = Customer(
         name=data.name.strip(),
