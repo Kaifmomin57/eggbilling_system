@@ -187,9 +187,15 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
     return computedItems.reduce((acc, curr) => acc + curr.amount, 0);
   }, [computedItems]);
 
+  // Physical trays needed: any leftover khulla eggs also need an extra tray (e.g. 100 eggs = 3 full + 10 eggs -> 4 trays)
   const totalTraysInItems = useMemo(() => {
-    return items.reduce((acc, curr) => acc + curr.trays, 0);
-  }, [items]);
+    return items.reduce((acc, curr) => {
+      const et = eggTypes.find((e) => e.id === curr.eggTypeId);
+      const ept = et?.eggsPerTray || 30;
+      const totalEggs = curr.trays * ept + curr.eggs;
+      return acc + (totalEggs > 0 ? Math.ceil(totalEggs / ept) : 0);
+    }, 0);
+  }, [items, eggTypes]);
 
   // Auto-sync given trays when items change
   const handleNextFromItems = () => {
@@ -704,11 +710,49 @@ export function NewBillFlow({ onBillCreated, onCancel }: NewBillFlowProps) {
                     </div>
 
                     {/* Remaining in Gaadi indicator */}
-                    <div className="mb-3 flex items-center justify-between text-[11px] font-semibold text-brand-teal bg-brand-ice/30 px-2.5 py-1 rounded-lg">
+                    <div className="mb-3 flex items-center justify-between text-[11px] font-semibold text-brand-teal bg-brand-ice/30 px-2.5 py-1.5 rounded-lg">
                       <span>Gaadi mein bacha ({eggType.name.split(" ")[0]}):</span>
                       <span className="font-black">
-                        {availTraysDisplay} Tray{availEggsDisplay > 0 ? ` + ${availEggsDisplay} Egg` : ""}
+                        {availTraysDisplay} Tray{availEggsDisplay > 0 ? ` + ${availEggsDisplay} Egg` : ""} ({maxEggsForRow} eggs)
                       </span>
+                    </div>
+
+                    {/* Direct Total Eggs Input (auto-splits into Trays + Khulla Eggs & calculates total) */}
+                    <div className="mb-3 rounded-xl bg-brand-cream/70 border border-border p-2.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <label className="text-[11px] font-extrabold text-brand-dark uppercase tracking-wider block">
+                          Seedha Total Ande Likhein
+                        </label>
+                        <span className="text-[10px] text-brand-muted block">
+                          {item.trays} Tray + {item.eggs} Egg ({item.trays * ept + item.eggs > 0 ? Math.ceil((item.trays * ept + item.eggs) / ept) : 0} physical tray)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={maxEggsForRow}
+                          placeholder="0"
+                          value={item.trays * ept + item.eggs || ""}
+                          onChange={(e) => {
+                            const raw = parseInt(e.target.value.replace(/\D/g, "") || "0", 10);
+                            const clamped = Math.max(0, Math.min(maxEggsForRow, isNaN(raw) ? 0 : raw));
+                            if (raw > maxEggsForRow) {
+                              toast.warning(`Gaadi mein sirf ${maxEggsForRow} ${eggType.name.split(" ")[0]} bache hain`);
+                            }
+                            const newItems = [...items];
+                            newItems[idx] = {
+                              ...newItems[idx],
+                              trays: Math.floor(clamped / ept),
+                              eggs: clamped % ept,
+                            };
+                            setItems(newItems);
+                          }}
+                          className="w-24 h-10 text-center text-base font-black bg-white border-brand-teal/40 tabular-nums"
+                        />
+                        <span className="text-xs font-bold text-brand-muted">eggs</span>
+                      </div>
                     </div>
 
                     {/* Quantity Stepper (Trays & Eggs) */}
